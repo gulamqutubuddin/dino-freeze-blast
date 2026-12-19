@@ -258,7 +258,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
       {/* Main Arcade Hero & Control Deck */}
       <main className="relative z-10 w-full max-w-6xl mx-auto px-6 py-6 my-auto flex flex-col items-center text-center">
         <p className="text-xs sm:text-sm font-bold text-cyan-300 tracking-wide">
-          2.5D Water &amp; Ice Arcade Blaster · Ages 6–12 · 5 Magical Worlds
+          2.5D Water &amp; Ice Arcade Blaster · All Ages · 5 Magical Worlds
         </p>
 
         <h1
@@ -386,7 +386,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
       </main>
 
       <footer className="relative z-10 w-full max-w-7xl mx-auto px-6 py-3 text-center text-xs text-slate-400">
-        Mouse or Touch to Aim &amp; Shoot · Press Space for Super Freeze Blast · Non-Violent Kids Arcade Action
+        Mouse or Touch to Aim &amp; Shoot · Press Space for Super Freeze Blast · Non-Violent Arcade Action
       </footer>
     </div>
   );

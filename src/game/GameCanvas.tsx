@@ -294,7 +294,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       powerUps: [],
       powerUpSpawnTimer: 6.5,
       shield: 100,
-      superFreezeCharge: 25, // Start with 25% charge so kids can experience Super Freeze early
+      superFreezeCharge: 25, // Start with 25% charge so players can experience Super Freeze early
       superFreezeSequenceTimer: 0,
       combo: 0,
       maxCombo: 0,

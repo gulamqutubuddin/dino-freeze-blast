@@ -1,6 +1,6 @@
 # ❄️ DINO FREEZE BLAST 🦖
 
-A commercial-grade 2D/2.5D kids arcade water & ice blaster game inspired by modern family entertainment center arcade cabinets. Built with **React 19**, **TypeScript**, **Vite**, **HTML5 Canvas**, and the **Web Audio API**.
+A commercial-grade 2D/2.5D arcade water & ice blaster game inspired by modern entertainment center arcade cabinets. Built with **React 19**, **TypeScript**, **Vite**, **HTML5 Canvas**, and the **Web Audio API**.
 
 ---
 

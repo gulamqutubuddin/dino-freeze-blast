@@ -23,7 +23,8 @@ export interface AdMobConfig {
 }
 
 export const DEFAULT_ADMOB_CONFIG: AdMobConfig = {
-  enabled: true,
+  // Off until a real AdSense ID is set: test mode shows made-up ads, which must not be on a live page.
+  enabled: false,
   testMode: true,
   publisherId: 'ca-pub-3940256099942544', // Official Google Test Publisher ID
   leftAdUnitId: '6300978111',             // Official Google Test Banner Slot

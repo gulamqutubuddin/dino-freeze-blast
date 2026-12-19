@@ -58,7 +58,7 @@ const SAMPLE_ADMOB_CAMPAIGNS: MockCampaign[] = [
     badge: 'TOP ARCADE',
     accent: '#facc15',
     bgGrad: 'from-amber-950 via-slate-900 to-orange-950',
-    rating: '4.8 ★ · Kids & Family',
+    rating: '4.8 ★ · Everyone',
   },
 ];
 

@@ -14,6 +14,7 @@ import {
   Projectile,
   SaveData,
 } from '../types/game';
+import type { SuperFreezeOfferReason } from '../components/RewardedVideo';
 import { audioManager } from './AudioManager';
 import { ACHIEVEMENTS, CANNONS, ENEMY_CONFIGS, POWERUP_INFO } from './GameData';
 import {
@@ -33,7 +34,7 @@ export interface HudSnapshot {
   bossName?: string;
   bossFreezePct?: number;
   shield: number;
-  superFreezeCharge: number;
+  canSuperFreeze: boolean;
   combo: number;
   multiplier: number;
   accuracy: number;
@@ -53,11 +54,18 @@ interface GameCanvasProps {
   superFreezeTriggerCount: number;
   onHudUpdate: (snapshot: HudSnapshot) => void;
   onPauseRequest: () => void;
+  onSuperFreezeOffer: (reason: SuperFreezeOfferReason) => void;
   onLevelEnd: (summary: LevelResultSummary) => void;
 }
 
 const MAX_PROJECTILES = 140;
 const MAX_PARTICLES = 450;
+// Offer Super Freeze when this many creatures are still moving, but not too often.
+const CROWD_SIZE = 5;
+const CROWD_OFFER_COOLDOWN = 30; // seconds
+
+const isMoving = (enemy: ActiveEnemy) =>
+  enemy.freezeStage !== 'STATUE' && enemy.freezeStage !== 'SHATTERED';
 
 export const GameCanvas: React.FC<GameCanvasProps> = ({
   level,
@@ -66,6 +74,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   superFreezeTriggerCount,
   onHudUpdate,
   onPauseRequest,
+  onSuperFreezeOffer,
   onLevelEnd,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -74,6 +83,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
   const saveRef = useRef<SaveData>(saveData);
   saveRef.current = saveData;
+
+  const offerRef = useRef(onSuperFreezeOffer);
+  offerRef.current = onSuperFreezeOffer;
 
   const lastSuperTriggerRef = useRef<number>(superFreezeTriggerCount);
 
@@ -101,7 +113,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     powerUps: ActivePowerUp[];
     powerUpSpawnTimer: number;
     shield: number;
-    superFreezeCharge: number;
+    crowdOfferCooldown: number;
+    bossOffered: boolean;
     superFreezeSequenceTimer: number; // > 0 during cinematic Super Freeze Blast
     combo: number;
     maxCombo: number;
@@ -125,7 +138,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     ended: boolean;
   } | null>(null);
 
-  // Trigger Super Freeze Blast when button or Spacebar is pressed
+  // Fire the Super Freeze Blast once the player has earned it
   useEffect(() => {
     if (superFreezeTriggerCount > lastSuperTriggerRef.current) {
       lastSuperTriggerRef.current = superFreezeTriggerCount;
@@ -188,11 +201,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
   function triggerSuperFreezeBlast() {
     const eng = engineRef.current;
-    if (!eng || eng.ended || eng.superFreezeCharge < 100 || eng.superFreezeSequenceTimer > 0) {
+    if (!eng || eng.ended || eng.superFreezeSequenceTimer > 0) {
       return;
     }
 
-    eng.superFreezeCharge = 0;
     eng.superFreezeSequenceTimer = 1.35; // 0.7s freeze statue pause + shatter climax!
     eng.screenFlash = 0.85;
     eng.screenShake = saveRef.current.settings.reducedMotion ? 0 : 18;
@@ -223,6 +235,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         enemy.statueTimer = 0.65; // Shatter together after dramatic pause!
       }
     });
+  }
+
+  function canOfferSuperFreeze(eng: NonNullable<typeof engineRef.current>) {
+    return !eng.ended && eng.superFreezeSequenceTimer === 0 && eng.enemies.some(isMoving);
   }
 
   useEffect(() => {
@@ -294,7 +310,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       powerUps: [],
       powerUpSpawnTimer: 6.5,
       shield: 100,
-      superFreezeCharge: 25, // Start with 25% charge so players can experience Super Freeze early
+      crowdOfferCooldown: 0,
+      bossOffered: false,
       superFreezeSequenceTimer: 0,
       combo: 0,
       maxCombo: 0,
@@ -393,7 +410,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       eng.crystalsEarnedRun += crystalGain;
       if (isBoss) eng.bossDefeatedRun++;
 
-      eng.superFreezeCharge = Math.min(100, eng.superFreezeCharge + (isBoss ? 50 : 14));
       if (!saveRef.current.settings.reducedMotion) {
         eng.screenShake = Math.max(eng.screenShake, isBoss ? 22 : 9);
       }
@@ -594,7 +610,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
         e.preventDefault();
-        triggerSuperFreezeBlast();
+        const eng = engineRef.current;
+        if (!pausedRef.current && eng && canOfferSuperFreeze(eng)) offerRef.current('REQUEST');
       } else if (e.code === 'KeyP' || e.code === 'Escape') {
         e.preventDefault();
         onPauseRequest();
@@ -900,10 +917,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 (proj.freezePower / enemy.config.baseFreezeRequired) * 100;
               enemy.freezeAmount = Math.min(100, enemy.freezeAmount + deltaFreeze);
               eng.score += 10;
-              eng.superFreezeCharge = Math.min(
-                100,
-                eng.superFreezeCharge + deltaFreeze * 0.16
-              );
 
               audioManager.playSplash(enemy.freezeAmount);
 
@@ -1034,6 +1047,25 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               finishLevel(eng, false);
               return;
             }
+          }
+        }
+
+        // Offer Super Freeze when the arena gets crowded or the boss closes in
+        eng.crowdOfferCooldown = Math.max(0, eng.crowdOfferCooldown - rawDt);
+        if (canOfferSuperFreeze(eng)) {
+          const bossIsClose = eng.enemies.some(
+            (e) => e.config.category === 'BOSS' && isMoving(e) && e.z >= 0.45
+          );
+          const isCrowded = eng.enemies.filter(isMoving).length >= CROWD_SIZE;
+          if (bossIsClose && !eng.bossOffered) {
+            eng.bossOffered = true;
+            eng.crowdOfferCooldown = CROWD_OFFER_COOLDOWN;
+            eng.isFiring = false;
+            offerRef.current('BOSS');
+          } else if (isCrowded && eng.crowdOfferCooldown === 0) {
+            eng.crowdOfferCooldown = CROWD_OFFER_COOLDOWN;
+            eng.isFiring = false;
+            offerRef.current('CROWD');
           }
         }
 
@@ -1261,7 +1293,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           bossName: bossEnemy ? level.bossName : undefined,
           bossFreezePct: bossEnemy ? Math.round(bossEnemy.freezeAmount) : undefined,
           shield: Math.round(eng.shield),
-          superFreezeCharge: Math.round(eng.superFreezeCharge),
+          canSuperFreeze: canOfferSuperFreeze(eng),
           combo: eng.combo,
           multiplier:
             getMultiplier(eng.combo) * (eng.buffs.scoreMultiplier > 0 ? 2 : 1),

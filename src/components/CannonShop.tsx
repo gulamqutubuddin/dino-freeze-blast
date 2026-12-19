@@ -1,21 +1,19 @@
 import React from 'react';
-import { ArrowLeft, Check, Lock, Sparkles, Zap } from 'lucide-react';
-import { CANNONS } from '../game/GameData';
+import { ArrowLeft, Check, Lock, PlayCircle } from 'lucide-react';
+import { CANNONS, videosForNextStep } from '../game/GameData';
 import { CannonId, SaveData } from '../types/game';
 
 interface CannonShopProps {
   saveData: SaveData;
   onSelectCannon: (id: CannonId) => void;
-  onUnlockCannon: (id: CannonId) => void;
-  onUpgradeCannon: (id: CannonId) => void;
+  onWatchVideo: (id: CannonId) => void;
   onBack: () => void;
 }
 
 export const CannonShop: React.FC<CannonShopProps> = ({
   saveData,
   onSelectCannon,
-  onUnlockCannon,
-  onUpgradeCannon,
+  onWatchVideo,
   onBack,
 }) => {
   const cannonList = Object.values(CANNONS);
@@ -39,13 +37,9 @@ export const CannonShop: React.FC<CannonShopProps> = ({
                 Water &amp; Ice Cannon Hangar
               </h1>
               <p className="text-xs sm:text-sm text-slate-400">
-                Unlock and upgrade futuristic cryo-blasters using gameplay crystals
+                Watch videos to unlock and upgrade cannons. Stronger cannons need more videos.
               </p>
             </div>
-          </div>
-
-          <div className="bg-slate-900 border border-amber-400/40 rounded-2xl px-5 py-2.5 text-base font-black font-mono-num text-amber-300">
-            💎 {saveData.crystals.toLocaleString()} Crystals Available
           </div>
         </div>
 
@@ -55,8 +49,8 @@ export const CannonShop: React.FC<CannonShopProps> = ({
             const isUnlocked = saveData.unlockedCannons.includes(cannon.id);
             const isSelected = saveData.selectedCannon === cannon.id;
             const currentLvl = saveData.cannonLevels[cannon.id] || 1;
-            const nextUpgradeCost =
-              currentLvl < 3 ? cannon.upgradeCosts[currentLvl] : null;
+            const videosNeeded = videosForNextStep(cannon.id, saveData);
+            const videosWatched = saveData.cannonVideos[cannon.id] || 0;
 
             return (
               <div
@@ -133,16 +127,11 @@ export const CannonShop: React.FC<CannonShopProps> = ({
                   {!isUnlocked ? (
                     <button
                       type="button"
-                      disabled={saveData.crystals < cannon.unlockCost}
-                      onClick={() => onUnlockCannon(cannon.id)}
-                      className={`w-full py-3 rounded-xl font-display font-black text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        saveData.crystals >= cannon.unlockCost
-                          ? 'bg-amber-400 hover:bg-amber-300 text-slate-950'
-                          : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                      }`}
+                      onClick={() => onWatchVideo(cannon.id)}
+                      className="w-full py-3 rounded-xl font-display font-black text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer bg-amber-400 hover:bg-amber-300 text-slate-950"
                     >
                       <Lock className="w-4 h-4" />
-                      <span>UNLOCK FOR 💎 {cannon.unlockCost}</span>
+                      <span>WATCH TO UNLOCK ({videosWatched}/{videosNeeded})</span>
                     </button>
                   ) : (
                     <div className="flex items-center gap-2.5">
@@ -159,19 +148,14 @@ export const CannonShop: React.FC<CannonShopProps> = ({
                         <span>{isSelected ? 'EQUIPPED' : 'EQUIP'}</span>
                       </button>
 
-                      {nextUpgradeCost !== null ? (
+                      {videosNeeded !== null ? (
                         <button
                           type="button"
-                          disabled={saveData.crystals < nextUpgradeCost}
-                          onClick={() => onUpgradeCannon(cannon.id)}
-                          className={`px-4 py-2.5 rounded-xl font-display font-black text-xs flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            saveData.crystals >= nextUpgradeCost
-                              ? 'bg-emerald-400 hover:bg-emerald-300 text-slate-950'
-                              : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                          }`}
+                          onClick={() => onWatchVideo(cannon.id)}
+                          className="px-4 py-2.5 rounded-xl font-display font-black text-xs flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer bg-emerald-400 hover:bg-emerald-300 text-slate-950"
                         >
-                          <Zap className="w-3.5 h-3.5" />
-                          <span>UPGRADE 💎 {nextUpgradeCost}</span>
+                          <PlayCircle className="w-3.5 h-3.5" />
+                          <span>UPGRADE ({videosWatched}/{videosNeeded})</span>
                         </button>
                       ) : (
                         <span className="px-3 py-2 text-xs font-bold text-amber-300 whitespace-nowrap">

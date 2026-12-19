@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { initRewardedVideo, showRewardedVideo } from './ads/rewardedVideo';
 import { AdSidebar } from './components/AdSidebar';
 import { CannonShop } from './components/CannonShop';
 import { HUD } from './components/HUD';
@@ -12,15 +13,16 @@ import {
   PauseModal,
   SettingsModal,
 } from './components/Modals';
+import { ShortBreak, SuperFreezeOffer, SuperFreezeOfferReason } from './components/RewardedVideo';
 import { DEFAULT_ADMOB_CONFIG } from './config/adConfig';
 import { audioManager } from './game/AudioManager';
 import { GameCanvas, HudSnapshot } from './game/GameCanvas';
 import {
-  CANNONS,
   DEFAULT_SAVE_DATA,
   LEVELS,
   loadSaveData,
   persistSaveData,
+  videosForNextStep,
 } from './game/GameData';
 import {
   CannonId,
@@ -40,6 +42,16 @@ export default function App() {
   const [superFreezeTriggerCount, setSuperFreezeTriggerCount] = useState<number>(0);
   const [levelResult, setLevelResult] = useState<LevelResultSummary | null>(null);
 
+  // Rewarded videos
+  const [superFreezeOffer, setSuperFreezeOffer] = useState<SuperFreezeOfferReason | null>(null);
+  const [isWatchingVideo, setIsWatchingVideo] = useState<boolean>(false);
+  const [shortBreak, setShortBreak] = useState<{ finish: (earned: boolean) => void } | null>(null);
+  const videoBusyRef = useRef<boolean>(false);
+  const saveDataRef = useRef<SaveData>(saveData);
+  saveDataRef.current = saveData;
+
+  useEffect(initRewardedVideo, []);
+
   // Secondary menu modals
   const [showAchievements, setShowAchievements] = useState<boolean>(false);
   const [showHighScores, setShowHighScores] = useState<boolean>(false);
@@ -52,7 +64,7 @@ export default function App() {
     totalWaves: 4,
     isBossWave: false,
     shield: 100,
-    superFreezeCharge: 25,
+    canSuperFreeze: false,
     combo: 0,
     multiplier: 1,
     accuracy: 100,
@@ -120,6 +132,7 @@ export default function App() {
     setActiveLevel(lvl);
     setLevelResult(null);
     setIsPaused(false);
+    setSuperFreezeOffer(null);
     setRunKey((k) => k + 1);
     setScreen('PLAYING');
 
@@ -201,33 +214,57 @@ export default function App() {
     []
   );
 
-  const handleUnlockCannon = (id: CannonId) => {
-    const cannon = CANNONS[id];
-    if (saveData.crystals < cannon.unlockCost) return;
-    audioManager.playPowerUp();
-    setSaveData((prev) => ({
-      ...prev,
-      crystals: prev.crystals - cannon.unlockCost,
-      unlockedCannons: [...prev.unlockedCannons, id],
-      selectedCannon: id,
-    }));
+  /** Resolves to true once the player has earned the reward. The game stays paused and silent meanwhile. */
+  const watchVideo = async (name: string): Promise<boolean> => {
+    if (videoBusyRef.current) return false;
+    videoBusyRef.current = true;
+    setIsWatchingVideo(true);
+    audioManager.setConfig(false, false);
+
+    const result = await showRewardedVideo(name);
+    const earned =
+      result === 'unavailable'
+        ? await new Promise<boolean>((resolve) => setShortBreak({ finish: resolve }))
+        : result === 'viewed';
+
+    setShortBreak(null);
+    const { soundEnabled, musicEnabled } = saveDataRef.current.settings;
+    audioManager.setConfig(soundEnabled, musicEnabled);
+    setIsWatchingVideo(false);
+    videoBusyRef.current = false;
+    return earned;
   };
 
-  const handleUpgradeCannon = (id: CannonId) => {
-    const cannon = CANNONS[id];
-    const currentLvl = saveData.cannonLevels[id] || 1;
-    if (currentLvl >= 3) return;
-    const cost = cannon.upgradeCosts[currentLvl];
-    if (saveData.crystals < cost) return;
+  const handleSuperFreezeVideo = async () => {
+    const earned = await watchVideo('super-freeze');
+    setSuperFreezeOffer(null);
+    if (earned) setSuperFreezeTriggerCount((c) => c + 1);
+  };
+
+  const handleCannonVideo = async (id: CannonId) => {
+    if (!(await watchVideo('cannon'))) return;
     audioManager.playPowerUp();
-    setSaveData((prev) => ({
-      ...prev,
-      crystals: prev.crystals - cost,
-      cannonLevels: {
-        ...prev.cannonLevels,
-        [id]: currentLvl + 1,
-      },
-    }));
+    setSaveData((prev) => {
+      const needed = videosForNextStep(id, prev);
+      if (needed === null) return prev;
+      const watched = (prev.cannonVideos[id] || 0) + 1;
+      if (watched < needed) {
+        return { ...prev, cannonVideos: { ...prev.cannonVideos, [id]: watched } };
+      }
+      const cannonVideos = { ...prev.cannonVideos, [id]: 0 };
+      return prev.unlockedCannons.includes(id)
+        ? {
+            ...prev,
+            cannonVideos,
+            cannonLevels: { ...prev.cannonLevels, [id]: (prev.cannonLevels[id] || 1) + 1 },
+          }
+        : {
+            ...prev,
+            cannonVideos,
+            unlockedCannons: [...prev.unlockedCannons, id],
+            selectedCannon: id,
+          };
+    });
   };
 
   return (
@@ -292,8 +329,7 @@ export default function App() {
               audioManager.playClick();
               setSaveData((prev) => ({ ...prev, selectedCannon: id }));
             }}
-            onUnlockCannon={handleUnlockCannon}
-            onUpgradeCannon={handleUpgradeCannon}
+            onWatchVideo={handleCannonVideo}
             onBack={() => {
               audioManager.playClick();
               setScreen('MAIN_MENU');
@@ -307,12 +343,13 @@ export default function App() {
               key={`${activeLevel.id}-${runKey}`}
               level={activeLevel}
               saveData={saveData}
-              isPaused={isPaused}
+              isPaused={isPaused || superFreezeOffer !== null || isWatchingVideo}
               superFreezeTriggerCount={superFreezeTriggerCount}
               onHudUpdate={setHud}
               onPauseRequest={() => {
                 if (!levelResult) setIsPaused(true);
               }}
+              onSuperFreezeOffer={setSuperFreezeOffer}
               onLevelEnd={handleLevelEnd}
             />
 
@@ -320,16 +357,22 @@ export default function App() {
               hud={hud}
               level={activeLevel}
               totalCrystals={saveData.crystals}
-              onTriggerSuperFreeze={() =>
-                setSuperFreezeTriggerCount((c) => c + 1)
-              }
+              onRequestSuperFreeze={() => setSuperFreezeOffer('REQUEST')}
               onPause={() => {
                 audioManager.playClick();
                 setIsPaused(true);
               }}
             />
 
-            {isPaused && !levelResult && !showControls && (
+            {superFreezeOffer && !isPaused && !isWatchingVideo && (
+              <SuperFreezeOffer
+                reason={superFreezeOffer}
+                onWatch={handleSuperFreezeVideo}
+                onDecline={() => setSuperFreezeOffer(null)}
+              />
+            )}
+
+            {isPaused && !levelResult && !showControls && !isWatchingVideo && (
               <PauseModal
                 saveData={saveData}
                 onResume={() => {
@@ -386,6 +429,13 @@ export default function App() {
         config={DEFAULT_ADMOB_CONFIG}
         onBonusCrystalAdClick={handleRewardedAdBonus}
       />
+
+      {shortBreak && (
+        <ShortBreak
+          onDone={() => shortBreak.finish(true)}
+          onCancel={() => shortBreak.finish(false)}
+        />
+      )}
 
       {/* Global Overlay Modals */}
       {showAchievements && (

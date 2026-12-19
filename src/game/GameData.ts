@@ -105,8 +105,8 @@ export const CANNONS: Record<CannonId, CannonDefinition> = {
     name: 'Aqua Splasher X1',
     subtitle: 'Balanced Hydro Blaster',
     description: 'High-pressure magical water stream with steady freeze power and pinpoint accuracy.',
-    unlockCost: 0,
-    upgradeCosts: [0, 150, 350],
+    unlockVideos: 0,
+    upgradeVideos: [1, 2],
     primaryColor: '#0284c7',
     secondaryColor: '#38bdf8',
     glowColor: '#7dd3fc',
@@ -120,8 +120,8 @@ export const CANNONS: Record<CannonId, CannonDefinition> = {
     name: 'Cryo Blizzard Mk2',
     subtitle: 'Heavy Frost Crystal Launcher',
     description: 'Fires dense sub-zero ice shards that chill large dinosaurs and bosses rapidly.',
-    unlockCost: 200,
-    upgradeCosts: [200, 300, 500],
+    unlockVideos: 1,
+    upgradeVideos: [1, 2],
     primaryColor: '#1d4ed8',
     secondaryColor: '#60a5fa',
     glowColor: '#bfdbfe',
@@ -135,8 +135,8 @@ export const CANNONS: Record<CannonId, CannonDefinition> = {
     name: 'Prism Twin-Jet',
     subtitle: 'Dual Stream Starlight Soaker',
     description: 'Twin-nozzle rainbow water jets that cover a wider lane to catch dodging dragons.',
-    unlockCost: 400,
-    upgradeCosts: [400, 450, 700],
+    unlockVideos: 2,
+    upgradeVideos: [2, 3],
     primaryColor: '#9333ea',
     secondaryColor: '#f472b6',
     glowColor: '#f9a8d4',
@@ -149,9 +149,9 @@ export const CANNONS: Record<CannonId, CannonDefinition> = {
     id: 'CRYSTAL_CANNON',
     name: 'Diamond Pulse Cannon',
     subtitle: 'Rapid-Fire Gem Infuser',
-    description: 'Ultra-fast crystalline water pulses that build Super Freeze energy at high speed.',
-    unlockCost: 650,
-    upgradeCosts: [650, 600, 900],
+    description: 'Ultra-fast crystalline water pulses from two nozzles.',
+    unlockVideos: 3,
+    upgradeVideos: [3, 4],
     primaryColor: '#0d9488',
     secondaryColor: '#2dd4bf',
     glowColor: '#99f6e4',
@@ -165,8 +165,8 @@ export const CANNONS: Record<CannonId, CannonDefinition> = {
     name: 'Arctic Dragon Master',
     subtitle: 'Triple-Nozzle Legendary Blaster',
     description: 'The ultimate arcade cannon! Unleashes a triple spiral of arctic frost water.',
-    unlockCost: 1000,
-    upgradeCosts: [1000, 800, 1200],
+    unlockVideos: 4,
+    upgradeVideos: [4, 5],
     primaryColor: '#f59e0b',
     secondaryColor: '#38bdf8',
     glowColor: '#fde047',
@@ -501,6 +501,14 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
 ];
 
+/** Videos needed for a cannon's next step: its unlock, or its next level. Null when it is fully upgraded. */
+export function videosForNextStep(id: CannonId, save: SaveData): number | null {
+  const cannon = CANNONS[id];
+  if (!save.unlockedCannons.includes(id)) return cannon.unlockVideos;
+  const level = save.cannonLevels[id] || 1;
+  return level < 3 ? cannon.upgradeVideos[level - 1] : null;
+}
+
 export const STORAGE_KEY = 'dino_freeze_blast_save_v1';
 
 export const DEFAULT_SAVE_DATA: SaveData = {
@@ -518,6 +526,7 @@ export const DEFAULT_SAVE_DATA: SaveData = {
     CRYSTAL_CANNON: 1,
     DRAGON_CANNON: 1,
   },
+  cannonVideos: {},
   claimedAchievements: [],
   stats: {
     dinosFrozen: 0,

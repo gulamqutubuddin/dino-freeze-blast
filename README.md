@@ -15,9 +15,10 @@ Control a futuristic **Water/Ice Cannon** at the bottom of the arena and aim str
 - **5 Themed 2.5D Worlds**: Dino Valley, Frozen Mountain, Dragon Kingdom, Lava Island, and Crystal Cave with multi-layer parallax and depth scaling.
 - **14 Original Cute Characters**: 7 Dinosaurs (Baby Raptor, Speedy Raptor, Triceratops, Stegosaurus, Ankylosaurus, T-Rex, Mega Dino) & 7 Dragons (Baby Dragon, Flying Dragon, Ice Dragon, Rainbow Dragon, Fire Dragon, Crystal Dragon, Mega Ice Dragon Boss).
 - **Rich Movement Patterns**: Walking, Zig-Zag, Jumping, Dodging, Flying, Diving, Swarming, and Multi-Phase Bosses.
-- **5 Unlockable & Upgradeable Cannons**: Water Cannon, Ice Cannon, Rainbow Cannon, Crystal Cannon, and Dragon Cannon — all earned strictly through gameplay crystals (`💎`).
+- **5 Unlockable & Upgradeable Cannons**: Water Cannon, Ice Cannon, Rainbow Cannon, Crystal Cannon, and Dragon Cannon — unlocked and upgraded by watching rewarded videos. Stronger cannons need more.
 - **7 Collectible Power-Ups**: Mega Freeze, Water Storm, Rapid Freeze, Shield Restore, Score Multiplier (2x), Crystal Bonus, and Ice Bomb.
-- **Super Freeze Blast**: Charge your ultimate meter to slow time, unleash an arctic shockwave, freeze every creature on screen into solid ice statues, and shatter them simultaneously!
+- **Super Freeze Blast**: Watch a rewarded video to slow time, unleash an arctic shockwave, freeze every creature on screen into solid ice statues, and shatter them simultaneously, boss included. The game offers it when the arena gets crowded or the boss closes in.
+- **Rewarded videos**: Set your AdSense ID in `src/config/adConfig.ts` (needs H5 Games Ads access). Until then, players get a 5-second wait instead of a video.
 - **Synthesized Web Audio Arcade Sound Engine**: Custom procedural sound effects and 5 distinct level music loops with zero external audio file dependencies.
 
 ---

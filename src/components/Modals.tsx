@@ -290,7 +290,7 @@ export const AchievementsModal: React.FC<{
 }> = ({ saveData, onClose }) => (
   <ModalShell
     title="🏆 Arcade Missions & Achievements"
-    subtitle="Complete playful challenges to earn bonus crystals for cannon upgrades"
+    subtitle="Complete playful challenges to earn bonus crystals"
     onClose={onClose}
   >
     <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
@@ -552,7 +552,7 @@ export const ControlsGuideModal: React.FC<{ onClose: () => void }> = ({
         </div>
         <div className="flex justify-between">
           <span className="text-slate-400">Spacebar</span>
-          <span className="font-bold text-amber-300">Super Freeze Blast</span>
+          <span className="font-bold text-amber-300">Super Freeze (watch a video)</span>
         </div>
         <div className="flex justify-between">
           <span className="text-slate-400">P / Esc</span>
@@ -578,7 +578,7 @@ export const ControlsGuideModal: React.FC<{ onClose: () => void }> = ({
         </div>
         <div className="flex justify-between">
           <span className="text-slate-400">Super Freeze Button</span>
-          <span className="font-bold text-amber-300">Freeze All Enemies</span>
+          <span className="font-bold text-amber-300">Watch Video, Freeze All</span>
         </div>
       </div>
     </div>

@@ -32,3 +32,13 @@ export const DEFAULT_ADMOB_CONFIG: AdMobConfig = {
   nativeAndroidBannerLeftId: 'ca-app-pub-3940256099942544/6300978111',
   nativeAndroidBannerRightId: 'ca-app-pub-3940256099942544/6300978111',
 };
+
+/**
+ * Rewarded videos (Super Freeze and cannons) use Google's H5 Games Ads.
+ * They need an approved AdSense account with H5 Games Ads access.
+ * While adsenseClient is empty, players get a short wait instead of a video.
+ */
+export const REWARDED_VIDEO_CONFIG = {
+  adsenseClient: '', // e.g. 'ca-pub-1234567890123456'
+  testAds: true, // set to false on the live site, after testing
+};

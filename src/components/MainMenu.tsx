@@ -386,7 +386,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
       </main>
 
       <footer className="relative z-10 w-full max-w-7xl mx-auto px-6 py-3 text-center text-xs text-slate-400">
-        Mouse or Touch to Aim &amp; Shoot · Press Space for Super Freeze Blast · Non-Violent Arcade Action
+        Mouse or Touch to Aim &amp; Shoot · Press Space for Super Freeze · Non-Violent Arcade Action
       </footer>
     </div>
   );

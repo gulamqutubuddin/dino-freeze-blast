@@ -73,8 +73,8 @@ export interface CannonDefinition {
   name: string;
   subtitle: string;
   description: string;
-  unlockCost: number;
-  upgradeCosts: [number, number, number]; // Levels 1, 2, 3
+  unlockVideos: number; // videos to watch before the cannon unlocks
+  upgradeVideos: [number, number]; // videos for level 2 and level 3
   primaryColor: string;
   secondaryColor: string;
   glowColor: string;
@@ -228,6 +228,7 @@ export interface SaveData {
   selectedCannon: CannonId;
   unlockedCannons: CannonId[];
   cannonLevels: Record<CannonId, number>; // 1, 2, or 3
+  cannonVideos: Partial<Record<CannonId, number>>; // videos watched towards the next unlock or upgrade
   claimedAchievements: string[];
   stats: PlayerStats;
   settings: {
